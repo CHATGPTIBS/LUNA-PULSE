@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#111111" />
+  <title>FOMO Bot — Paper Trading</title>
+  <style>
+    :root {
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", Inter, Arial, sans-serif;
+      color-scheme: dark;
+      --bg:#0b0b0c; --card:#17171a; --muted:#8f8f98; --border:#29292f;
+      --green:#32d74b; --red:#ff453a; --yellow:#ffd60a; --blue:#0a84ff;
+    }
+    *{box-sizing:border-box}
+    body{margin:0;background:var(--bg);color:#fff;padding:env(safe-area-inset-top) 14px env(safe-area-inset-bottom)}
+    .wrap{max-width:700px;margin:auto;padding:16px 0 32px}
+    h1{font-size:28px;margin:6px 0}
+    .sub{color:var(--muted);font-size:14px;margin-bottom:16px}
+    .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+    .card{background:var(--card);border:1px solid var(--border);border-radius:18px;padding:14px;margin-bottom:10px}
+    .label{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+    .big{font-size:26px;font-weight:700;margin-top:6px}
+    .signal{font-size:34px;font-weight:800;text-align:center;padding:18px}
+    .buy{color:var(--green)} .sell{color:var(--red)} .wait{color:var(--yellow)}
+    button,select,input{width:100%;border-radius:14px;border:1px solid var(--border);background:#222226;color:white;padding:13px;font-size:16px}
+    button{font-weight:700;background:var(--blue);border:none}
+    button.secondary{background:#2c2c31}
+    button.danger{background:#4b1e1e}
+    .row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+    .bar{height:10px;background:#2b2b30;border-radius:99px;overflow:hidden;margin-top:10px}
+    .fill{height:100%;background:linear-gradient(90deg,#ff453a,#ffd60a,#32d74b);width:0%}
+    table{width:100%;border-collapse:collapse;font-size:12px}
+    th,td{padding:8px 4px;border-bottom:1px solid var(--border);text-align:right}
+    th:first-child,td:first-child{text-align:left}
+    .small{font-size:12px;color:var(--muted)}
+    .pill{display:inline-block;padding:5px 8px;border-radius:999px;background:#232327;color:#c7c7cc;font-size:12px}
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <h1>FOMO Momentum Bot</h1>
+  <div class="sub">Paper trading only — no exchange account, no API keys, no real money.</div>
+
+  <div class="grid">
+    <div class="card"><div class="label">Virtual Balance</div><div class="big" id="balance">$1,000.00</div></div>
+    <div class="card"><div class="label">P/L</div><div class="big" id="pnl">$0.00</div></div>
+  </div>
+
+  <div class="card">
+    <div class="label">Market</div>
+    <select id="symbol">
+      <option value="BTCUSDT">BTC/USDT</option>
+      <option value="ETHUSDT">ETH/USDT</option>
+      <option value="SOLUSDT">SOL/USDT</option>
+    </select>
+    <div class="row">
+      <div><div class="label">Simulated Price</div><div class="big" id="price">$60,000</div></div>
+      <div><div class="label">Momentum Score</div><div class="big" id="score">5/10</div></div>
+    </div>
+    <div class="bar"><div id="scorebar" class="fill"></div></div>
+    <div id="signal" class="signal wait">WAIT</div>
+    <div class="small" id="reason">Waiting for a stronger setup.</div>
+  </div>
+
+  <div class="card">
+    <div class="label">Paper Trade Controls</div>
+    <div class="row">
+      <button onclick="paperBuy()">Paper Buy</button>
+      <button class="secondary" onclick="stepMarket()">Next Candle</button>
+    </div>
+    <div class="row">
+      <button class="danger" onclick="closePosition()">Close Position</button>
+      <button class="secondary" onclick="resetBot()">Reset</button>
+    </div>
+    <div class="small" style="margin-top:10px">Default risk: 1% of virtual balance per trade. Target: 2R. Stop: simulated ATR-based distance.</div>
+  </div>
+
+  <div class="card">
+    <div class="label">Open Position</div>
+    <div id="position" style="margin-top:8px">None</div>
+  </div>
+
+  <div class="card">
+    <div class="label">Trade History</div>
+    <div style="overflow:auto;margin-top:8px">
+      <table>
+        <thead><tr><th>#</th><th>Entry</th><th>Exit</th><th>P/L</th></tr></thead>
+        <tbody id="history"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <span class="pill">Offline demo</span>
+    <div class="small" style="margin-top:8px">
+      This iPhone version deliberately uses a simulated market so it has $0 real-money risk.
+      Later, live read-only market data can be added without enabling live trading.
+    </div>
+  </div>
+</div>
+
+<script>
+const basePrices={BTCUSDT:60000,ETHUSDT:2500,SOLUSDT:150};
+let state=JSON.parse(localStorage.getItem("fomoState")||"null") || {
+  balance:1000,start:1000,price:60000,position:null,trades:[],step:0,symbol:"BTCUSDT"
+};
+
+function money(n){return new Intl.NumberFormat('en-AU',{style:'currency',currency:'AUD',maximumFractionDigits:2}).format(n)}
+function save(){localStorage.setItem("fomoState",JSON.stringify(state))}
+function rnd(){return (Math.random()-0.48)}
+function calcScore(){
+  // Demo momentum model: trend, volume, breakout, and overextension proxies.
+  let trend = Math.sin(state.step/3) + rnd()*1.4;
+  let vol = Math.random()*2.2;
+  let breakout = Math.random()>0.68;
+  let oneMove = Math.abs(rnd())*0.06;
+  let score=0, reasons=[];
+  if(trend>0.3){score+=2;reasons.push("short-term momentum")}
+  if(trend>0.8){score+=2;reasons.push("trend alignment")}
+  if(vol>1.4){score+=2;reasons.push("volume surge")}
+  if(breakout){score+=2;reasons.push("breakout")}
+  if(Math.random()>0.55){score+=2;reasons.push("higher highs")}
+  if(oneMove>0.04){score-=3;reasons.push("overextended")}
+  score=Math.max(0,Math.min(10,score));
+  return {score,reasons};
+}
+function render(){
+  const x=calcScore();
+  document.getElementById("balance").textContent=money(state.balance);
+  const pnl=state.balance-state.start+(state.position?(state.price-state.position.entry)*state.position.qty:0);
+  const pe=document.getElementById("pnl"); pe.textContent=(pnl>=0?"+":"")+money(pnl); pe.className="big "+(pnl>=0?"buy":"sell");
+  document.getElementById("price").textContent="$"+state.price.toLocaleString(undefined,{maximumFractionDigits:2});
+  document.getElementById("score").textContent=x.score+"/10";
+  document.getElementById("scorebar").style.width=(x.score*10)+"%";
+  let sig=x.score>=7?"BUY":x.score<=2?"AVOID":"WAIT";
+  let el=document.getElementById("signal"); el.textContent=sig; el.className="signal "+(sig==="BUY"?"buy":sig==="AVOID"?"sell":"wait");
+  document.getElementById("reason").textContent=x.reasons.length?x.reasons.join(" • "):"Waiting for a stronger setup.";
+  document.getElementById("symbol").value=state.symbol;
+  document.getElementById("position").innerHTML=state.position?
+    `LONG ${state.symbol}<br>Entry: $${state.position.entry.toFixed(2)}<br>Stop: $${state.position.stop.toFixed(2)}<br>Target: $${state.position.target.toFixed(2)}<br>Qty: ${state.position.qty.toFixed(6)}`
+    :"None";
+  document.getElementById("history").innerHTML=state.trades.slice().reverse().map((t,i)=>
+    `<tr><td>${state.trades.length-i}</td><td>$${t.entry.toFixed(2)}</td><td>$${t.exit.toFixed(2)}</td><td class="${t.pnl>=0?'buy':'sell'}">${t.pnl>=0?'+':''}${money(t.pnl)}</td></tr>`).join("");
+}
+function paperBuy(){
+  if(state.position) return alert("A paper position is already open.");
+  const riskCash=state.balance*0.01;
+  const stopDistance=state.price*0.015;
+  const qty=riskCash/stopDistance;
+  state.position={entry:state.price,stop:state.price-stopDistance,target:state.price+stopDistance*2,qty};
+  save(); render();
+}
+function closePosition(reason="manual"){
+  if(!state.position) return;
+  const p=state.position;
+  const pnl=(state.price-p.entry)*p.qty;
+  state.balance+=pnl;
+  state.trades.push({entry:p.entry,exit:state.price,pnl,reason});
+  state.position=null; save(); render();
+}
+function stepMarket(){
+  state.step++;
+  const drift=Math.sin(state.step/4)*0.006;
+  const change=drift+rnd()*0.025;
+  state.price=Math.max(0.01,state.price*(1+change));
+  if(state.position){
+    if(state.price<=state.position.stop) {
+      state.price=state.position.stop; closePosition("stop");
+    } else if(state.price>=state.position.target) {
+      state.price=state.position.target; closePosition("target");
+    }
+  }
+  save(); render();
+}
+function resetBot(){
+  if(confirm("Reset virtual balance and trade history?")){
+    state={balance:1000,start:1000,price:basePrices[document.getElementById("symbol").value],position:null,trades:[],step:0,symbol:document.getElementById("symbol").value};
+    save(); render();
+  }
+}
+document.getElementById("symbol").addEventListener("change",e=>{
+  if(state.position){e.target.value=state.symbol;return alert("Close the paper position before changing market.");}
+  state.symbol=e.target.value; state.price=basePrices[state.symbol]; state.step=0; save(); render();
+});
+render();
+</script>
+</body>
+</html>
