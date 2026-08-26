@@ -1,0 +1,9 @@
+{
+  "name": "Luna Pulse V2",
+  "short_name": "Luna Pulse",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#09090b",
+  "theme_color": "#09090b",
+  "description": "Live crypto momentum dashboard and zero-real-money paper trading simulator."
+}

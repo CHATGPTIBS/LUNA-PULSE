@@ -1,189 +1,493 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <meta name="theme-color" content="#111111" />
-  <title>FOMO Bot — Paper Trading</title>
-  <style>
-    :root {
-      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", Inter, Arial, sans-serif;
-      color-scheme: dark;
-      --bg:#0b0b0c; --card:#17171a; --muted:#8f8f98; --border:#29292f;
-      --green:#32d74b; --red:#ff453a; --yellow:#ffd60a; --blue:#0a84ff;
-    }
-    *{box-sizing:border-box}
-    body{margin:0;background:var(--bg);color:#fff;padding:env(safe-area-inset-top) 14px env(safe-area-inset-bottom)}
-    .wrap{max-width:700px;margin:auto;padding:16px 0 32px}
-    h1{font-size:28px;margin:6px 0}
-    .sub{color:var(--muted);font-size:14px;margin-bottom:16px}
-    .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-    .card{background:var(--card);border:1px solid var(--border);border-radius:18px;padding:14px;margin-bottom:10px}
-    .label{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
-    .big{font-size:26px;font-weight:700;margin-top:6px}
-    .signal{font-size:34px;font-weight:800;text-align:center;padding:18px}
-    .buy{color:var(--green)} .sell{color:var(--red)} .wait{color:var(--yellow)}
-    button,select,input{width:100%;border-radius:14px;border:1px solid var(--border);background:#222226;color:white;padding:13px;font-size:16px}
-    button{font-weight:700;background:var(--blue);border:none}
-    button.secondary{background:#2c2c31}
-    button.danger{background:#4b1e1e}
-    .row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
-    .bar{height:10px;background:#2b2b30;border-radius:99px;overflow:hidden;margin-top:10px}
-    .fill{height:100%;background:linear-gradient(90deg,#ff453a,#ffd60a,#32d74b);width:0%}
-    table{width:100%;border-collapse:collapse;font-size:12px}
-    th,td{padding:8px 4px;border-bottom:1px solid var(--border);text-align:right}
-    th:first-child,td:first-child{text-align:left}
-    .small{font-size:12px;color:var(--muted)}
-    .pill{display:inline-block;padding:5px 8px;border-radius:999px;background:#232327;color:#c7c7cc;font-size:12px}
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#09090b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Luna Pulse">
+<link rel="manifest" href="./manifest.json">
+<title>Luna Pulse V2</title>
+<style>
+:root{
+  color-scheme:dark;
+  font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text",Inter,Arial,sans-serif;
+  --bg:#09090b;--card:#17171a;--card2:#212126;--border:#303038;
+  --text:#f7f7f8;--muted:#96969f;--green:#30d158;--red:#ff453a;
+  --yellow:#ffd60a;--blue:#0a84ff;--purple:#bf5af2;--cyan:#64d2ff;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text)}
+body{padding:calc(env(safe-area-inset-top) + 8px) 14px calc(env(safe-area-inset-bottom) + 30px)}
+.wrap{max-width:780px;margin:auto}
+.top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin:8px 0 14px}
+h1{font-size:31px;line-height:1;margin:0;letter-spacing:-.04em}
+.brandV2{color:var(--purple)}
+.sub{color:var(--muted);font-size:13px;line-height:1.45;margin-top:7px}
+.card{background:var(--card);border:1px solid var(--border);border-radius:20px;padding:15px;margin-bottom:11px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.label{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.09em}
+.big{font-size:26px;font-weight:800;letter-spacing:-.035em;margin-top:5px}
+.medium{font-size:19px;font-weight:730;margin-top:4px}
+.small{font-size:12px;color:var(--muted);line-height:1.5}
+.pill{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--border);background:#232328;border-radius:999px;padding:5px 8px;font-size:11px;color:#c8c8ce;white-space:nowrap}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--yellow)}
+.dot.live{background:var(--green);box-shadow:0 0 10px rgba(48,209,88,.7)}
+.dot.err{background:var(--red)}
+select,button{
+  width:100%;font:inherit;color:white;border-radius:14px;border:1px solid var(--border);
+  background:#242429;padding:12px 13px
+}
+button{border:none;background:var(--blue);font-weight:750}
+button.secondary{background:#2d2d33}
+button.danger{background:#5b2222}
+button:disabled{opacity:.45}
+.controls{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:10px}
+.bar{height:10px;background:#303036;border-radius:999px;overflow:hidden;margin-top:11px}
+.fill{height:100%;width:0;background:linear-gradient(90deg,var(--red),var(--yellow),var(--green));transition:width .25s}
+.signal{text-align:center;font-size:38px;font-weight:900;letter-spacing:-.045em;padding:12px 0 3px}
+.buy{color:var(--green)!important}.wait{color:var(--yellow)!important}.avoid{color:var(--red)!important}
+.reason{font-size:13px;color:#b7b7bf;line-height:1.5;margin-top:8px}
+.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:11px}
+.metric{background:var(--card2);border-radius:14px;padding:10px;min-width:0}
+.metric .value{font-size:14px;font-weight:750;margin-top:4px;overflow:hidden;text-overflow:ellipsis}
+canvas{display:block;width:100%;height:180px;margin-top:12px;border-radius:15px;background:#111114}
+.rowBetween{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.switch{position:relative;width:52px;height:31px;flex:0 0 auto}
+.switch input{display:none}
+.slider{position:absolute;inset:0;background:#3b3b42;border-radius:999px;transition:.2s}
+.slider:before{content:"";position:absolute;width:27px;height:27px;left:2px;top:2px;background:white;border-radius:50%;transition:.2s}
+.switch input:checked + .slider{background:var(--green)}
+.switch input:checked + .slider:before{transform:translateX(21px)}
+.warning{border-left:3px solid var(--yellow);padding-left:10px}
+.scanner{display:grid;gap:8px;margin-top:10px}
+.scanrow{display:grid;grid-template-columns:1fr auto auto;gap:10px;align-items:center;background:#202024;border-radius:14px;padding:10px}
+.coin{font-weight:760}
+.scanScore{font-weight:850;font-size:17px}
+.scanSig{font-size:11px;font-weight:850;padding:5px 7px;border-radius:999px;background:#2b2b30}
+.scanrow button{width:auto;padding:7px 10px;font-size:12px;background:#34343a}
+.scroll{overflow:auto;margin-top:8px}
+table{width:100%;border-collapse:collapse;font-size:12px}
+th,td{padding:8px 4px;border-bottom:1px solid var(--border);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+.footer{font-size:11px;color:#74747c;line-height:1.5;padding:4px 4px 20px}
+@media(max-width:390px){
+  .big{font-size:23px}.metrics{grid-template-columns:1fr 1fr}.signal{font-size:34px}
+  .scanrow{grid-template-columns:1fr auto}
+  .scanrow button{grid-column:1/-1}
+}
+</style>
 </head>
 <body>
 <div class="wrap">
-  <h1>FOMO Momentum Bot</h1>
-  <div class="sub">Paper trading only — no exchange account, no API keys, no real money.</div>
 
-  <div class="grid">
-    <div class="card"><div class="label">Virtual Balance</div><div class="big" id="balance">$1,000.00</div></div>
-    <div class="card"><div class="label">P/L</div><div class="big" id="pnl">$0.00</div></div>
+<div class="top">
+  <div>
+    <h1>LUNA PULSE <span class="brandV2">V2</span></h1>
+    <div class="sub">Live momentum research + automatic paper trading. No exchange login. No real-money order code.</div>
   </div>
+  <span class="pill"><span id="liveDot" class="dot"></span><span id="liveText">Connecting</span></span>
+</div>
 
+<div class="grid2">
   <div class="card">
-    <div class="label">Market</div>
-    <select id="symbol">
-      <option value="BTCUSDT">BTC/USDT</option>
-      <option value="ETHUSDT">ETH/USDT</option>
-      <option value="SOLUSDT">SOL/USDT</option>
-    </select>
-    <div class="row">
-      <div><div class="label">Simulated Price</div><div class="big" id="price">$60,000</div></div>
-      <div><div class="label">Momentum Score</div><div class="big" id="score">5/10</div></div>
-    </div>
-    <div class="bar"><div id="scorebar" class="fill"></div></div>
-    <div id="signal" class="signal wait">WAIT</div>
-    <div class="small" id="reason">Waiting for a stronger setup.</div>
+    <div class="label">Virtual Equity</div>
+    <div class="big" id="equity">1,000.00</div>
+    <div class="small">USDT paper account</div>
   </div>
-
   <div class="card">
-    <div class="label">Paper Trade Controls</div>
-    <div class="row">
-      <button onclick="paperBuy()">Paper Buy</button>
-      <button class="secondary" onclick="stepMarket()">Next Candle</button>
-    </div>
-    <div class="row">
-      <button class="danger" onclick="closePosition()">Close Position</button>
-      <button class="secondary" onclick="resetBot()">Reset</button>
-    </div>
-    <div class="small" style="margin-top:10px">Default risk: 1% of virtual balance per trade. Target: 2R. Stop: simulated ATR-based distance.</div>
-  </div>
-
-  <div class="card">
-    <div class="label">Open Position</div>
-    <div id="position" style="margin-top:8px">None</div>
-  </div>
-
-  <div class="card">
-    <div class="label">Trade History</div>
-    <div style="overflow:auto;margin-top:8px">
-      <table>
-        <thead><tr><th>#</th><th>Entry</th><th>Exit</th><th>P/L</th></tr></thead>
-        <tbody id="history"></tbody>
-      </table>
-    </div>
-  </div>
-
-  <div class="card">
-    <span class="pill">Offline demo</span>
-    <div class="small" style="margin-top:8px">
-      This iPhone version deliberately uses a simulated market so it has $0 real-money risk.
-      Later, live read-only market data can be added without enabling live trading.
-    </div>
+    <div class="label">Total P/L</div>
+    <div class="big" id="totalPnl">+0.00</div>
+    <div class="small">Including open trade</div>
   </div>
 </div>
 
-<script>
-const basePrices={BTCUSDT:60000,ETHUSDT:2500,SOLUSDT:150};
-let state=JSON.parse(localStorage.getItem("fomoState")||"null") || {
-  balance:1000,start:1000,price:60000,position:null,trades:[],step:0,symbol:"BTCUSDT"
-};
+<div class="card">
+  <div class="rowBetween">
+    <div>
+      <div class="label">Market</div>
+      <div class="medium" id="marketTitle">Bitcoin</div>
+    </div>
+    <span id="riskPill" class="pill">CORE RISK</span>
+  </div>
 
-function money(n){return new Intl.NumberFormat('en-AU',{style:'currency',currency:'AUD',maximumFractionDigits:2}).format(n)}
-function save(){localStorage.setItem("fomoState",JSON.stringify(state))}
-function rnd(){return (Math.random()-0.48)}
-function calcScore(){
-  // Demo momentum model: trend, volume, breakout, and overextension proxies.
-  let trend = Math.sin(state.step/3) + rnd()*1.4;
-  let vol = Math.random()*2.2;
-  let breakout = Math.random()>0.68;
-  let oneMove = Math.abs(rnd())*0.06;
-  let score=0, reasons=[];
-  if(trend>0.3){score+=2;reasons.push("short-term momentum")}
-  if(trend>0.8){score+=2;reasons.push("trend alignment")}
-  if(vol>1.4){score+=2;reasons.push("volume surge")}
-  if(breakout){score+=2;reasons.push("breakout")}
-  if(Math.random()>0.55){score+=2;reasons.push("higher highs")}
-  if(oneMove>0.04){score-=3;reasons.push("overextended")}
+  <div style="margin-top:11px">
+    <select id="symbolSelect">
+      <optgroup label="Major crypto">
+        <option value="BTCUSDT">Bitcoin · BTC/USDT</option>
+        <option value="ETHUSDT">Ethereum · ETH/USDT</option>
+        <option value="SOLUSDT">Solana · SOL/USDT</option>
+      </optgroup>
+      <optgroup label="Memecoins">
+        <option value="DOGEUSDT">Dogecoin · DOGE/USDT</option>
+        <option value="SHIBUSDT">Shiba Inu · SHIB/USDT</option>
+        <option value="PEPEUSDT">Pepe · PEPE/USDT</option>
+        <option value="BONKUSDT">Bonk · BONK/USDT</option>
+        <option value="WIFUSDT">dogwifhat · WIF/USDT</option>
+        <option value="FLOKIUSDT">Floki · FLOKI/USDT</option>
+      </optgroup>
+    </select>
+  </div>
+
+  <div class="controls">
+    <select id="intervalSelect">
+      <option value="5m">5 minute</option>
+      <option value="15m" selected>15 minute</option>
+      <option value="1h">1 hour</option>
+    </select>
+    <button class="secondary" id="refreshBtn" onclick="refreshMarket(true)">Refresh now</button>
+  </div>
+
+  <div class="grid2" style="margin-top:12px">
+    <div>
+      <div class="label">Live Price</div>
+      <div class="big" id="livePrice">—</div>
+    </div>
+    <div>
+      <div class="label">Luna Score</div>
+      <div class="big" id="score">—/10</div>
+    </div>
+  </div>
+
+  <div class="bar"><div class="fill" id="scoreBar"></div></div>
+  <div id="signal" class="signal wait">WAIT</div>
+  <div id="analysis" class="reason">Waiting for live market data.</div>
+
+  <canvas id="chart"></canvas>
+
+  <div class="metrics">
+    <div class="metric"><div class="label">24h</div><div class="value" id="change24">—</div></div>
+    <div class="metric"><div class="label">24h Volume</div><div class="value" id="volume24">—</div></div>
+    <div class="metric"><div class="label">ATR</div><div class="value" id="atrValue">—</div></div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="rowBetween">
+    <div>
+      <div class="label">Auto Paper Mode</div>
+      <div class="medium">Luna can simulate entries</div>
+      <div class="small" id="autoRules">Core coins: score ≥ 7, 1% paper risk.</div>
+    </div>
+    <label class="switch">
+      <input type="checkbox" id="autoToggle">
+      <span class="slider"></span>
+    </label>
+  </div>
+  <div class="small warning" style="margin-top:12px">
+    Auto mode only runs while Luna Pulse is open. iOS may suspend it in the background.
+  </div>
+</div>
+
+<div class="card">
+  <div class="rowBetween">
+    <div>
+      <div class="label">Momentum Scanner</div>
+      <div class="medium">Watchlist</div>
+    </div>
+    <button class="secondary" style="width:auto;padding:9px 11px" id="scanBtn" onclick="scanMarkets()">Scan</button>
+  </div>
+  <div class="small" style="margin-top:5px">Ranks major coins and memecoins using the same Luna Score.</div>
+  <div id="scanner" class="scanner"><div class="small">Tap Scan to rank the watchlist.</div></div>
+</div>
+
+<div class="card">
+  <div class="label">Paper Trade Controls</div>
+  <div class="controls">
+    <button onclick="paperBuy('manual')">Paper Buy</button>
+    <button class="danger" onclick="closePosition('manual')">Close Position</button>
+  </div>
+  <div class="controls">
+    <button class="secondary" onclick="exportTrades()">Export Trades</button>
+    <button class="secondary" onclick="resetAccount()">Reset Account</button>
+  </div>
+</div>
+
+<div class="card">
+  <div class="rowBetween"><div class="label">Open Position</div><span class="pill" id="posTag">NONE</span></div>
+  <div id="positionText" style="margin-top:9px">No open paper position.</div>
+</div>
+
+<div class="card">
+  <div class="rowBetween"><div class="label">Performance</div><span class="pill" id="tradeCount">0 trades</span></div>
+  <div class="metrics">
+    <div class="metric"><div class="label">Win Rate</div><div class="value" id="winRate">0%</div></div>
+    <div class="metric"><div class="label">Wins / Losses</div><div class="value" id="wl">0 / 0</div></div>
+    <div class="metric"><div class="label">Best Trade</div><div class="value" id="bestTrade">—</div></div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="label">Trade History</div>
+  <div class="scroll">
+    <table>
+      <thead><tr><th>Coin</th><th>Entry</th><th>Exit</th><th>P/L</th><th>Exit</th></tr></thead>
+      <tbody id="history"></tbody>
+    </table>
+  </div>
+</div>
+
+<div class="footer">
+  Luna Pulse V2 is a paper-trading research tool. BUY / WAIT / AVOID is a rules-based momentum signal, not a guarantee or financial advice. Memecoins are highly volatile. The app deliberately contains no exchange authentication or real-order functionality.
+</div>
+
+</div>
+
+<script>
+const API="https://api.binance.com/api/v3";
+const WATCH=[
+  {s:"BTCUSDT",n:"Bitcoin",ticker:"BTC",m:false},
+  {s:"ETHUSDT",n:"Ethereum",ticker:"ETH",m:false},
+  {s:"SOLUSDT",n:"Solana",ticker:"SOL",m:false},
+  {s:"DOGEUSDT",n:"Dogecoin",ticker:"DOGE",m:true},
+  {s:"SHIBUSDT",n:"Shiba Inu",ticker:"SHIB",m:true},
+  {s:"PEPEUSDT",n:"Pepe",ticker:"PEPE",m:true},
+  {s:"BONKUSDT",n:"Bonk",ticker:"BONK",m:true},
+  {s:"WIFUSDT",n:"dogwifhat",ticker:"WIF",m:true},
+  {s:"FLOKIUSDT",n:"Floki",ticker:"FLOKI",m:true}
+];
+const INFO=Object.fromEntries(WATCH.map(x=>[x.s,x]));
+const MEMES=new Set(WATCH.filter(x=>x.m).map(x=>x.s));
+
+let state=JSON.parse(localStorage.getItem("lunaPulseV2")||"null")||{
+  balance:1000,start:1000,trades:[],position:null,symbol:"BTCUSDT",interval:"15m",auto:false
+};
+let market={price:null,change24:null,volume24:null,score:null,reasons:[],atr:null,closes:[],signal:"WAIT",busy:false,updated:null};
+
+function save(){localStorage.setItem("lunaPulseV2",JSON.stringify(state))}
+function isMeme(s=state.symbol){return MEMES.has(s)}
+function riskPct(s=state.symbol){return isMeme(s)?.005:.01}
+function threshold(s=state.symbol){return isMeme(s)?8:7}
+function stopMult(s=state.symbol){return isMeme(s)?2:1.5}
+function mean(a){return a.reduce((x,y)=>x+y,0)/a.length}
+function ema(a,p){const k=2/(p+1);let x=a[0];for(let i=1;i<a.length;i++)x=a[i]*k+x*(1-k);return x}
+
+function fmtPrice(n){
+  if(!Number.isFinite(n))return"—";
+  if(n>=1000)return n.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});
+  if(n>=1)return n.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:6});
+  if(n>=.01)return n.toFixed(6);
+  if(n>=.0001)return n.toFixed(8);
+  return n.toPrecision(6);
+}
+function compact(n){return Number.isFinite(n)?new Intl.NumberFormat("en",{notation:"compact",maximumFractionDigits:2}).format(n):"—"}
+function signed(n,d=2){return`${n>=0?"+":""}${n.toFixed(d)}`}
+function fmtPnL(n){return`${signed(n)} USDT`}
+
+function analyze(c,change24,symbol=state.symbol){
+  const closes=c.map(x=>x.close),highs=c.map(x=>x.high),lows=c.map(x=>x.low),vols=c.map(x=>x.volume);
+  const i=c.length-1;
+  if(i<25)throw new Error("Not enough candles");
+  const r1=closes[i]/closes[i-1]-1,r3=closes[i]/closes[i-3]-1,r6=closes[i]/closes[i-6]-1;
+  const volAvg=mean(vols.slice(i-20,i)),volRatio=vols[i]/volAvg;
+  const recentHigh=Math.max(...highs.slice(i-20,i));
+  const e9=ema(closes.slice(-35),9),e21=ema(closes.slice(-35),21);
+  const trs=[];
+  for(let j=1;j<c.length;j++)trs.push(Math.max(highs[j]-lows[j],Math.abs(highs[j]-closes[j-1]),Math.abs(lows[j]-closes[j-1])));
+  const atr=mean(trs.slice(-14));
+
+  let score=0,reasons=[];
+  if(r3>=.015){score+=2;reasons.push("3-candle momentum")}
+  if(r6>=.025){score+=2;reasons.push("6-candle momentum")}
+  if(volRatio>=1.5){score+=2;reasons.push(`volume ${volRatio.toFixed(1)}× normal`)}
+  if(closes[i]>recentHigh){score+=2;reasons.push("20-candle breakout")}
+  if(e9>e21){score+=2;reasons.push("EMA trend aligned")}
+  if(r1>=.04){score-=3;reasons.push("move already overextended")}
+  if(isMeme(symbol)&&Number.isFinite(change24)&&change24>35){score-=2;reasons.push("24h meme move overheated")}
   score=Math.max(0,Math.min(10,score));
-  return {score,reasons};
+  let sig=score>=threshold(symbol)?"BUY":(score<=2||r1>=.04?"AVOID":"WAIT");
+  return{score,reasons,atr,closes:closes.slice(-50),signal:sig}
 }
-function render(){
-  const x=calcScore();
-  document.getElementById("balance").textContent=money(state.balance);
-  const pnl=state.balance-state.start+(state.position?(state.price-state.position.entry)*state.position.qty:0);
-  const pe=document.getElementById("pnl"); pe.textContent=(pnl>=0?"+":"")+money(pnl); pe.className="big "+(pnl>=0?"buy":"sell");
-  document.getElementById("price").textContent="$"+state.price.toLocaleString(undefined,{maximumFractionDigits:2});
-  document.getElementById("score").textContent=x.score+"/10";
-  document.getElementById("scorebar").style.width=(x.score*10)+"%";
-  let sig=x.score>=7?"BUY":x.score<=2?"AVOID":"WAIT";
-  let el=document.getElementById("signal"); el.textContent=sig; el.className="signal "+(sig==="BUY"?"buy":sig==="AVOID"?"sell":"wait");
-  document.getElementById("reason").textContent=x.reasons.length?x.reasons.join(" • "):"Waiting for a stronger setup.";
-  document.getElementById("symbol").value=state.symbol;
-  document.getElementById("position").innerHTML=state.position?
-    `LONG ${state.symbol}<br>Entry: $${state.position.entry.toFixed(2)}<br>Stop: $${state.position.stop.toFixed(2)}<br>Target: $${state.position.target.toFixed(2)}<br>Qty: ${state.position.qty.toFixed(6)}`
-    :"None";
-  document.getElementById("history").innerHTML=state.trades.slice().reverse().map((t,i)=>
-    `<tr><td>${state.trades.length-i}</td><td>$${t.entry.toFixed(2)}</td><td>$${t.exit.toFixed(2)}</td><td class="${t.pnl>=0?'buy':'sell'}">${t.pnl>=0?'+':''}${money(t.pnl)}</td></tr>`).join("");
+
+async function getJSON(url){
+  const ac=new AbortController();const t=setTimeout(()=>ac.abort(),10000);
+  try{const r=await fetch(url,{cache:"no-store",signal:ac.signal});if(!r.ok)throw new Error(`HTTP ${r.status}`);return await r.json()}
+  finally{clearTimeout(t)}
 }
-function paperBuy(){
-  if(state.position) return alert("A paper position is already open.");
-  const riskCash=state.balance*0.01;
-  const stopDistance=state.price*0.015;
-  const qty=riskCash/stopDistance;
-  state.position={entry:state.price,stop:state.price-stopDistance,target:state.price+stopDistance*2,qty};
-  save(); render();
+
+async function loadSymbol(symbol,interval){
+  const [ticker,raw]=await Promise.all([
+    getJSON(`${API}/ticker/24hr?symbol=${symbol}`),
+    getJSON(`${API}/klines?symbol=${symbol}&interval=${interval}&limit=70`)
+  ]);
+  const now=Date.now();
+  const all=raw.map(k=>({openTime:+k[0],open:+k[1],high:+k[2],low:+k[3],close:+k[4],volume:+k[5],closeTime:+k[6]}));
+  const closed=all.filter(x=>x.closeTime<now);
+  const a=analyze(closed,+ticker.priceChangePercent,symbol);
+  return{price:+ticker.lastPrice,change24:+ticker.priceChangePercent,volume24:+ticker.quoteVolume,...a}
 }
-function closePosition(reason="manual"){
-  if(!state.position) return;
-  const p=state.position;
-  const pnl=(state.price-p.entry)*p.qty;
+
+function connection(mode,text){
+  document.getElementById("liveDot").className="dot"+(mode==="live"?" live":mode==="err"?" err":"");
+  document.getElementById("liveText").textContent=text
+}
+
+async function refreshMarket(manual=false){
+  if(market.busy)return;
+  market.busy=true;connection("loading",manual?"Refreshing":"Updating");
+  document.getElementById("refreshBtn").disabled=true;
+  const s=state.symbol,i=state.interval;
+  try{
+    const x=await loadSymbol(s,i);
+    if(s!==state.symbol||i!==state.interval)return;
+    market={...x,busy:true,updated:new Date()};
+    connection("live",`Live ${market.updated.toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})}`);
+    monitorPosition();maybeAuto();render();
+  }catch(e){
+    console.error(e);connection("err","Data error");
+    document.getElementById("analysis").textContent="Live feed could not be reached. Check internet access and tap Refresh now."
+  }finally{market.busy=false;document.getElementById("refreshBtn").disabled=false}
+}
+
+function paperBuy(source="manual"){
+  if(state.position)return alert("A paper position is already open.");
+  if(!Number.isFinite(market.price)||!Number.isFinite(market.atr))return alert("Wait for live market data first.");
+  const entry=market.price;
+  const distance=Math.max(market.atr*stopMult(),entry*(isMeme()?.012:.006));
+  const risk=state.balance*riskPct();
+  const qty=Math.min(risk/distance,state.balance/entry);
+  state.position={symbol:state.symbol,entry,stop:entry-distance,target:entry+distance*2,qty,score:market.score,source,openedAt:new Date().toISOString()};
+  save();render()
+}
+
+function monitorPosition(){
+  const p=state.position;if(!p||p.symbol!==state.symbol||!Number.isFinite(market.price))return;
+  if(market.price<=p.stop)closePosition("stop",p.stop);
+  else if(market.price>=p.target)closePosition("target",p.target)
+}
+function maybeAuto(){
+  if(state.auto&&!state.position&&market.signal==="BUY"&&market.score>=threshold())paperBuy("auto")
+}
+function closePosition(reason="manual",forced=null){
+  const p=state.position;if(!p)return;
+  const exit=Number.isFinite(forced)?forced:market.price;
+  if(!Number.isFinite(exit))return alert("No live price available.");
+  const gross=(exit-p.entry)*p.qty;
+  const fees=(p.entry+exit)*p.qty*.001;
+  const pnl=gross-fees;
   state.balance+=pnl;
-  state.trades.push({entry:p.entry,exit:state.price,pnl,reason});
-  state.position=null; save(); render();
+  state.trades.push({symbol:p.symbol,entry:p.entry,exit,qty:p.qty,pnl,reason,source:p.source,openedAt:p.openedAt,closedAt:new Date().toISOString()});
+  state.position=null;save();render()
 }
-function stepMarket(){
-  state.step++;
-  const drift=Math.sin(state.step/4)*0.006;
-  const change=drift+rnd()*0.025;
-  state.price=Math.max(0.01,state.price*(1+change));
-  if(state.position){
-    if(state.price<=state.position.stop) {
-      state.price=state.position.stop; closePosition("stop");
-    } else if(state.price>=state.position.target) {
-      state.price=state.position.target; closePosition("target");
-    }
+function unrealized(){
+  const p=state.position;
+  if(!p||p.symbol!==state.symbol||!Number.isFinite(market.price))return 0;
+  return(market.price-p.entry)*p.qty
+}
+
+async function scanMarkets(){
+  const btn=document.getElementById("scanBtn"),box=document.getElementById("scanner");
+  btn.disabled=true;box.innerHTML='<div class="small">Scanning watchlist…</div>';
+  const results=[];
+  for(const c of WATCH){
+    try{
+      const x=await loadSymbol(c.s,state.interval);
+      results.push({...c,...x});
+    }catch(e){results.push({...c,error:true,score:-1,signal:"ERROR"})}
   }
-  save(); render();
+  results.sort((a,b)=>b.score-a.score);
+  box.innerHTML=results.map(x=>{
+    const cls=x.signal==="BUY"?"buy":x.signal==="AVOID"?"avoid":"wait";
+    return `<div class="scanrow">
+      <div><div class="coin">${x.ticker} ${x.m?'<span style="color:var(--purple)">MEME</span>':''}</div>
+      <div class="small">${x.error?'No data':`${fmtPrice(x.price)} USDT · ${signed(x.change24)}% 24h`}</div></div>
+      <div class="scanScore ${cls}">${x.error?'—':x.score+'/10'}</div>
+      <button onclick="selectFromScanner('${x.s}')">Open</button>
+    </div>`
+  }).join("");
+  btn.disabled=false
 }
-function resetBot(){
-  if(confirm("Reset virtual balance and trade history?")){
-    state={balance:1000,start:1000,price:basePrices[document.getElementById("symbol").value],position:null,trades:[],step:0,symbol:document.getElementById("symbol").value};
-    save(); render();
-  }
+function selectFromScanner(s){
+  if(state.position)return alert("Close the open paper position before changing markets.");
+  state.symbol=s;save();market={price:null,change24:null,volume24:null,score:null,reasons:[],atr:null,closes:[],signal:"WAIT",busy:false};
+  render();refreshMarket(true);window.scrollTo({top:180,behavior:"smooth"})
 }
-document.getElementById("symbol").addEventListener("change",e=>{
-  if(state.position){e.target.value=state.symbol;return alert("Close the paper position before changing market.");}
-  state.symbol=e.target.value; state.price=basePrices[state.symbol]; state.step=0; save(); render();
+
+function drawChart(vals){
+  const c=document.getElementById("chart"),r=c.getBoundingClientRect(),d=window.devicePixelRatio||1;
+  c.width=Math.max(300,Math.floor(r.width*d));c.height=Math.floor(180*d);
+  const x=c.getContext("2d");x.scale(d,d);const w=r.width,h=180;
+  x.clearRect(0,0,w,h);if(!vals||vals.length<2)return;
+  const lo=Math.min(...vals),hi=Math.max(...vals),span=Math.max(hi-lo,Math.abs(hi)*.0001),pad=12;
+  x.strokeStyle="#bf5af2";x.lineWidth=2;x.beginPath();
+  vals.forEach((v,i)=>{const xx=pad+i*(w-pad*2)/(vals.length-1),yy=h-pad-(v-lo)*(h-pad*2)/span;i?x.lineTo(xx,yy):x.moveTo(xx,yy)});x.stroke();
+  x.strokeStyle="#303038";x.lineWidth=1;x.beginPath();x.moveTo(pad,h/2);x.lineTo(w-pad,h/2);x.stroke();
+  x.fillStyle="#96969f";x.font="11px -apple-system";x.fillText(fmtPrice(hi),pad,14);x.fillText(fmtPrice(lo),pad,h-5)
+}
+
+function exportTrades(){
+  if(!state.trades.length)return alert("No completed trades yet.");
+  const rows=[["symbol","entry","exit","qty","pnl_usdt","exit_reason","source","opened_at","closed_at"]];
+  state.trades.forEach(t=>rows.push([t.symbol,t.entry,t.exit,t.qty,t.pnl,t.reason,t.source,t.openedAt,t.closedAt]));
+  const csv=rows.map(r=>r.map(v=>`"${String(v).replaceAll('"','""')}"`).join(",")).join("\n");
+  const blob=new Blob([csv],{type:"text/csv"}),a=document.createElement("a");
+  a.href=URL.createObjectURL(blob);a.download="luna-pulse-trades.csv";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)
+}
+function resetAccount(){
+  if(!confirm("Reset to 1,000 USDT and erase all paper trades?"))return;
+  state={balance:1000,start:1000,trades:[],position:null,symbol:state.symbol,interval:state.interval,auto:false};save();render()
+}
+
+function render(){
+  const info=INFO[state.symbol]||{n:state.symbol,ticker:state.symbol,m:false};
+  document.getElementById("marketTitle").textContent=info.n;
+  document.getElementById("symbolSelect").value=state.symbol;
+  document.getElementById("intervalSelect").value=state.interval;
+  document.getElementById("autoToggle").checked=state.auto;
+
+  const eq=state.balance+unrealized(),pnl=eq-state.start;
+  document.getElementById("equity").textContent=eq.toFixed(2);
+  const pe=document.getElementById("totalPnl");pe.textContent=signed(pnl);pe.className="big "+(pnl>=0?"buy":"avoid");
+
+  const rp=document.getElementById("riskPill");
+  rp.textContent=isMeme()?"MEME GUARD":"CORE RISK";
+  rp.style.color=isMeme()?"#e9b8ff":"#c8c8ce";
+  document.getElementById("autoRules").textContent=isMeme()
+    ?"Memecoins: score ≥ 8, 0.5% paper risk, wider 2× ATR stop."
+    :"Core coins: score ≥ 7, 1% paper risk, 1.5× ATR stop.";
+
+  document.getElementById("livePrice").textContent=Number.isFinite(market.price)?`${fmtPrice(market.price)} USDT`:"—";
+  document.getElementById("score").textContent=Number.isFinite(market.score)?`${market.score}/10`:"—/10";
+  document.getElementById("scoreBar").style.width=Number.isFinite(market.score)?`${market.score*10}%`:"0%";
+  const sig=document.getElementById("signal");sig.textContent=market.signal||"WAIT";sig.className="signal "+(market.signal==="BUY"?"buy":market.signal==="AVOID"?"avoid":"wait");
+  document.getElementById("analysis").textContent=market.reasons?.length?market.reasons.join(" • "):"No strong momentum factors on the latest closed candle.";
+  const ch=document.getElementById("change24");ch.textContent=Number.isFinite(market.change24)?`${signed(market.change24)}%`:"—";ch.className="value "+(market.change24>=0?"buy":"avoid");
+  document.getElementById("volume24").textContent=Number.isFinite(market.volume24)?`${compact(market.volume24)} USDT`:"—";
+  document.getElementById("atrValue").textContent=Number.isFinite(market.atr)?fmtPrice(market.atr):"—";
+  drawChart(market.closes);
+
+  const p=state.position,pt=document.getElementById("positionText"),tag=document.getElementById("posTag");
+  if(p){
+    const up=unrealized();tag.textContent="OPEN";
+    pt.innerHTML=`<strong>LONG ${(INFO[p.symbol]||{}).ticker||p.symbol}</strong><br>
+      Entry: ${fmtPrice(p.entry)} · Stop: ${fmtPrice(p.stop)} · Target: ${fmtPrice(p.target)}<br>
+      Qty: ${p.qty.toPrecision(6)} · Unrealized: <span class="${up>=0?'buy':'avoid'}">${fmtPnL(up)}</span><br>
+      <span class="small">Opened by ${p.source} at Luna Score ${p.score}/10.</span>`
+  }else{tag.textContent="NONE";pt.textContent="No open paper position."}
+
+  const ts=state.trades,w=ts.filter(t=>t.pnl>0),l=ts.filter(t=>t.pnl<=0),best=ts.length?Math.max(...ts.map(t=>t.pnl)):null;
+  document.getElementById("tradeCount").textContent=`${ts.length} trade${ts.length===1?"":"s"}`;
+  document.getElementById("winRate").textContent=ts.length?`${(w.length/ts.length*100).toFixed(1)}%`:"0%";
+  document.getElementById("wl").textContent=`${w.length} / ${l.length}`;
+  document.getElementById("bestTrade").textContent=best===null?"—":fmtPnL(best);
+  document.getElementById("history").innerHTML=ts.slice().reverse().map(t=>`<tr>
+    <td>${(INFO[t.symbol]||{}).ticker||t.symbol}</td><td>${fmtPrice(t.entry)}</td><td>${fmtPrice(t.exit)}</td>
+    <td class="${t.pnl>=0?'buy':'avoid'}">${fmtPnL(t.pnl)}</td><td>${t.reason}</td></tr>`).join("")
+}
+
+document.getElementById("symbolSelect").addEventListener("change",e=>{
+  if(state.position){e.target.value=state.symbol;return alert("Close the current paper position before changing coins.")}
+  state.symbol=e.target.value;save();market={price:null,change24:null,volume24:null,score:null,reasons:[],atr:null,closes:[],signal:"WAIT",busy:false};render();refreshMarket(true)
 });
-render();
+document.getElementById("intervalSelect").addEventListener("change",e=>{state.interval=e.target.value;save();render();refreshMarket(true)});
+document.getElementById("autoToggle").addEventListener("change",e=>{state.auto=e.target.checked;save();render();if(state.auto)maybeAuto()});
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")refreshMarket()});
+window.addEventListener("resize",()=>drawChart(market.closes));
+
+render();refreshMarket();setInterval(refreshMarket,30000);
+if("serviceWorker"in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));
 </script>
 </body>
 </html>
